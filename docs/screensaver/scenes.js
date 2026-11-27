@@ -1,7 +1,7 @@
 export const scenes = [
   {
-    id: 'gravity', field: 'Astrophysics', title: 'Gravitational lensing',
-    type: 'Ray-traced model', model: 'Nonrotating black hole', color: '#ffaa72', duration: 54,
+    id: 'hopf', field: 'Geometry', title: 'The Hopf fibration',
+    type: 'Stereographic projection', model: 'Linked fibers of the 3-sphere', color: '#ff9eb6', duration: 52,
   },
   {
     id: 'flow', field: 'Fluid mechanics', title: 'A wake comes alive',
@@ -16,8 +16,8 @@ export const scenes = [
     type: 'Microscopy reconstruction', model: 'Blowfly dCH visual neuron', color: '#87eadd', duration: 58,
   },
   {
-    id: 'hopf', field: 'Geometry', title: 'The Hopf fibration',
-    type: 'Stereographic projection', model: 'Linked fibers of the 3-sphere', color: '#ff9eb6', duration: 52,
+    id: 'gravity', field: 'Astrophysics', title: 'Gravitational lensing',
+    type: 'Ray-traced model', model: 'Nonrotating black hole', color: '#ffaa72', duration: 54,
   },
   {
     id: 'lorenz', field: 'Dynamical systems', title: 'The Lorenz attractor',
