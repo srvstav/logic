@@ -1,85 +1,91 @@
-const elementRadius = { C: 1.70, N: 1.55, O: 1.52, P: 1.80 };
-const cubes = [[0,5,1,6], [0,1,2,6], [0,2,3,6], [0,3,7,6], [0,7,4,6], [0,4,5,6]];
-const corners = [[0,0,0], [1,0,0], [1,1,0], [0,1,0], [0,0,1], [1,0,1], [1,1,1], [0,1,1]];
-
-export function molecularSurface(pdb) {
+export function molecularMesh(pdb) {
+  const radii = { C:.76, N:.71, O:.66, P:1.07 };
+  const contacts = new Set(['DA:N1 DT:N3','DA:N6 DT:O4','DC:N3 DG:N1','DC:N4 DG:O6','DC:O2 DG:N2']);
   const atoms = [];
   for (const line of pdb.split('\n')) {
-    if (!line.startsWith('ATOM  ')) continue;
-    const x = Number(line.slice(30,38)), y = Number(line.slice(38,46)), z = Number(line.slice(46,54));
+    if (!line.startsWith('ATOM  ') || ![' ', 'A'].includes(line[16])) continue;
+    const p = [30,38,46].map(i => Number(line.slice(i,i+8)));
     const element = line.slice(76,78).trim();
-    atoms.push({ p: [x,y,z], radius: elementRadius[element] ?? 1.65,
-      chain: Number(line[21] === 'B'), phosphate: Number(element === 'P') });
+    if (!radii[element] || !p.every(Number.isFinite)) continue;
+    const name = line.slice(12,16).trim();
+    atoms.push({p, element, chain:Number(line[21] === 'B'), residue:Number(line.slice(22,26)),
+      base:line.slice(17,20).trim()+':'+name, backbone:name.includes("'") || /^(P|OP\d|O[12]P)$/.test(name)});
   }
   if (!atoms.length) throw new Error('Empty molecular structure');
-  const spacing = .64;
-  const min = [0,1,2].map(i => Math.min(...atoms.map(a => a.p[i]))-4);
-  const max = [0,1,2].map(i => Math.max(...atoms.map(a => a.p[i]))+4);
-  const centre = min.map((v,i) => (v+max[i])/2);
-  const [nx,ny,nz] = max.map((v,i) => Math.ceil((v-min[i])/spacing)+1);
-  const plane = nx*ny;
-  const density = new Float32Array(plane*nz);
-  const chain = new Float32Array(density.length);
-  const phosphate = new Float32Array(density.length);
-
+  const scale = .063;
+  const midpoint = [0,1,2].map(i => {
+    const coords = atoms.map(a => a.p[i]);
+    return (Math.min(...coords)+Math.max(...coords))*.5;
+  });
   for (const atom of atoms) {
-    const [x,y,z] = atom.p.map((v,i) => (v-min[i])/spacing);
-    const radius = atom.radius/spacing;
-    const reach = radius*2.1;
-    const coeff = -1.75/(radius*radius);
-    for (let k = Math.max(1, Math.floor(z-reach)); k < Math.min(nz-1,z+reach); k++) {
-      for (let j = Math.max(1, Math.floor(y-reach)); j < Math.min(ny-1,y+reach); j++) {
-        for (let i = Math.max(1, Math.floor(x-reach)); i < Math.min(nx-1,x+reach); i++) {
-          const d = (x-i)**2 + (y-j)**2 + (z-k)**2;
-          const contribution = Math.exp(coeff*d);
-          const index = k*plane+j*nx+i;
-          density[index] += contribution;
-          chain[index] += contribution*atom.chain;
-          phosphate[index] += contribution*atom.phosphate;
-        }
-      }
-    }
+    const [x,y,z] = atom.p.map((v,i) => (v-midpoint[i])*scale);
+    atom.world = [x,z,-y];
   }
 
-  // March a smoothed atomic density field. Interpolated gradients provide surface normals.
-  const vertices = [];
-  const level = .315;
-  function point(a, b, cube) {
-    const u = cube[a], v = cube[b];
-    const ratio = (level-density[u])/(density[v]-density[u]);
-    const blend = (m,n) => m+(n-m)*ratio;
-    const x = blend(u%nx,v%nx)*spacing+min[0]-centre[0];
-    const y = blend(Math.floor(u/nx)%ny,Math.floor(v/nx)%ny)*spacing+min[1]-centre[1];
-    const z = blend(Math.floor(u/plane),Math.floor(v/plane))*spacing+min[2]-centre[2];
-    const diff = (delta) => blend(density[u-delta]-density[u+delta], density[v-delta]-density[v+delta]);
-    return [x*.064,z*.064,-y*.064,diff(1),diff(plane),-diff(nx),
-            blend(chain[u],chain[v])/level,blend(phosphate[u],phosphate[v])/level];
+  const mesh = [];
+  const tau = Math.PI*2;
+  const subtract = (a,b) => a.map((v,i) => v-b[i]);
+  const cross = (a,b) => [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+  const unit = a => { const norm = Math.hypot(...a); return a.map(x => x/norm); };
+  const ring = Array.from({length:10}, (_,i) => [Math.cos(tau*i/10),Math.sin(tau*i/10)]);
+  function vertex(p,n,r,strand,role) {
+    mesh.push(p[0]+r*n[0],p[1]+r*n[1],p[2]+r*n[2],...n,strand,role);
   }
-  for (let z = 1; z < nz-2; z++) {
-    for (let y = 1; y < ny-2; y++) {
-      for (let x = 1; x < nx-2; x++) {
-        const offset = x+y*nx+z*plane;
-        const cube = corners.map(([i,j,k]) => offset+i+j*nx+k*plane);
-        if (cube.every(i => density[i] > level) || cube.every(i => density[i] <= level)) continue;
-        for (const tetra of cubes) {
-          const inside = tetra.filter(i => density[cube[i]] > level);
-          if (!inside.length || inside.length === 4) continue;
-          const outside = tetra.filter(i => density[cube[i]] <= level);
-          if (inside.length === 2) {
-            const a = point(inside[0],outside[0],cube), b = point(inside[0],outside[1],cube);
-            const c = point(inside[1],outside[0],cube), d = point(inside[1],outside[1],cube);
-            vertices.push(...a,...b,...c,...c,...b,...d);
-          } else {
-            const [tip, rim] = inside.length === 1 ? [inside[0],outside] : [outside[0],inside];
-            for (const i of rim) vertices.push(...point(tip,i,cube));
-          }
+  function tube(a,b,r,strand,role) {
+    const direction = unit(subtract(b,a));
+    const u = unit(cross(direction,Math.abs(direction[1]) < .85 ? [0,1,0] : [1,0,0]));
+    const v = cross(direction,u);
+    const normals = ring.map(([c,s]) => u.map((n,i) => c*n+s*v[i]));
+    for(let j=0;j<normals.length;j++) {
+      const n = normals[j], m = normals[(j+1)%normals.length];
+      vertex(a,n,r,strand,role); vertex(b,n,r,strand,role); vertex(a,m,r,strand,role);
+      vertex(a,m,r,strand,role); vertex(b,n,r,strand,role); vertex(b,m,r,strand,role);
+    }
+  }
+  const shell = Array.from({length:6},(_,i) => {
+    const t = Math.PI*i/5;
+    return ring.map(([x,z]) => [x*Math.sin(t),Math.cos(t),z*Math.sin(t)]);
+  });
+  function atomShell(atom) {
+    const phosphate = atom.element === 'P';
+    const radius = (phosphate ? .24 : atom.backbone ? .158 : .115)*scale;
+    const role = phosphate ? .81 : atom.backbone ? .61 : .24;
+    for(let i=0;i<shell.length-1;i++) {
+      for(let j=0;j<ring.length;j++) {
+        const next = (j+1)%ring.length;
+        const a=shell[i][j], b=shell[i][next], c=shell[i+1][j], d=shell[i+1][next];
+        if (i > 0) {
+          vertex(atom.world,a,radius,atom.chain,role);
+          vertex(atom.world,b,radius,atom.chain,role);
+          vertex(atom.world,c,radius,atom.chain,role);
+        }
+        if (i < shell.length-2) {
+          vertex(atom.world,b,radius,atom.chain,role);
+          vertex(atom.world,c,radius,atom.chain,role);
+          vertex(atom.world,d,radius,atom.chain,role);
         }
       }
     }
   }
-  return new Float32Array(vertices);
+  for(let i=0;i<atoms.length;i++) {
+    const a = atoms[i];
+    atomShell(a);
+    for(let j=i+1;j<atoms.length;j++) {
+      const b = atoms[j];
+      const distance = Math.hypot(...subtract(a.p,b.p));
+      if (a.chain === b.chain && Math.abs(a.residue-b.residue) <= 1 && distance > .8 &&
+          distance < radii[a.element]+radii[b.element]+.24) {
+        const backbone = a.backbone && b.backbone;
+        tube(a.world,b.world,(backbone ? .099 : .065)*scale,a.chain,backbone ? .51 : .10);
+      } else if (a.chain !== b.chain && a.residue+b.residue === 25 && distance > 2.5 && distance < 3.45 &&
+                 contacts.has([a.base,b.base].sort().join(' '))) {
+        const at = t => a.world.map((v,i) => v+t*(b.world[i]-v));
+        for (const t of [.17,.43,.69]) tube(at(t),at(t+.10),.047*scale,.5,1);
+      }
+    }
+  }
+  return new Float32Array(mesh);
 }
-
 export const moleculeVertex = `#version 300 es
 precision highp float;
 layout(location=0) in vec3 position;
@@ -91,23 +97,22 @@ uniform float phase;
 out vec3 normal;
 out vec3 view;
 out vec2 material;
-vec2 turn(vec2 p,float angle) { return mat2(cos(angle),-sin(angle),sin(angle),cos(angle))*p; }
+vec2 turn(vec2 p,float a) { return mat2(cos(a),-sin(a),sin(a),cos(a))*p; }
 vec3 orient(vec3 p) {
-  p.xz = turn(p.xz,time*.63 + phase);
-  p.yz = turn(p.yz,.36 + .71*sin(time*.39+.44));
-  p.xy = turn(p.xy,-.61 + .51*sin(time*.49+.37));
+  p.xz = turn(p.xz,.38+time*.64+.21*sin(time*.36)*sin(phase));
+  p.yz = turn(p.yz,.26+.49*sin(time*.41));
+  p.xy = turn(p.xy,-.68+.36*sin(time*.40+.22));
   return p;
 }
 void main() {
-  float approach = pow(.5-.5*cos(time*.57),2.4);
-  vec3 p = orient(position);
-  p.xy -= orient(vec3(0,.28*sin(time*.33),0)).xy*approach;
-  float distance = 3.95-1.74*approach-p.z;
-  float f = 2.46;
-  vec2 plane = vec2(p.x*size.y/size.x,p.y)*f;
-  gl_Position = vec4(plane, distance-.45, distance);
+  float approach = pow(.5-.5*cos(time*.78),2.6);
+  vec3 p = orient(position-vec3(0,.33*sin(time*.47)*approach,0));
+  float depth = 4.16-1.57*approach-p.z;
+  float aspect = size.x/size.y;
+  vec2 plane = vec2(p.x/aspect,p.y)*2.68*min(1.0,aspect*1.52);
+  gl_Position = vec4(plane,depth-.44,depth);
   normal = orient(surfaceNormal);
-  view = vec3(-p.xy,distance);
+  view = vec3(-p.xy,depth);
   material = chemistry;
 }`;
 
@@ -119,20 +124,33 @@ in vec2 material;
 out vec4 pixel;
 void main() {
   vec3 n = normalize(normal), v = normalize(view);
-  vec3 key = normalize(vec3(-.52,.66,.63));
-  vec3 kicker = normalize(vec3(.58,-.13,.67));
-  vec3 back = normalize(vec3(.69,.32,-.66));
-  float wrap = clamp((dot(n,key)+.27)/1.27,0.0,1.0);
-  float falloff = .77 + .23*exp(-.47*(view.z-2.2)*(view.z-2.2));
-  float edge = pow(1.0-max(0.0,dot(n,v)),2.8);
-  float shine = pow(max(0.0,dot(n,normalize(key+v))),39.0);
-  float sheen = pow(max(0.0,dot(n,normalize(kicker+v))),22.0);
-  vec3 cobalt = vec3(.026,.19,.34), bronze = vec3(.35,.102,.036);
-  vec3 albedo = mix(cobalt,bronze,smoothstep(.14,.86,material.x));
-  albedo = mix(albedo,vec3(.58,.41,.21),clamp(material.y*1.14,0.0,.83));
-  vec3 c = albedo*(.22+1.65*wrap*wrap)
-    + vec3(.83,.91,1.0)*.65*shine + vec3(1.0,.63,.34)*.35*sheen
-    + vec3(.39,.56,1.0)*edge*.28*max(.08,dot(n,back));
-  c = mix(vec3(.012,.021,.036),c,falloff);
-  pixel = vec4(pow(1.0-exp(-c*1.12),vec3(.81)),1.0);
+  vec3 key = normalize(vec3(-.56,.71,.55));
+  vec3 rim = normalize(vec3(.81,-.23,.44));
+  float diffuse = .27+.73*max(0.0,dot(n,key));
+  float rimLight = pow(1.0-max(0.0,dot(n,v)),2.7)*(.35+.65*max(0.0,dot(n,rim)));
+  float reflection = pow(max(0.0,dot(n,normalize(key+v))),22.0);
+  float depth = smoothstep(1.94,5.15,view.z);
+  vec3 strand = mix(vec3(.12,.68,.94),vec3(.99,.47,.20),material.x);
+  float backbone = smoothstep(.18,.60,material.y);
+  vec3 tint = mix(strand*.44+vec3(.13,.15,.23),strand,backbone);
+  tint = mix(tint,vec3(.97,.94,.82),smoothstep(.65,.84,material.y)*.48);
+  vec3 light = tint*diffuse*(.65+.66*backbone) + .38*reflection +
+     mix(strand,vec3(.62,.81,1.0),.4)*rimLight*.56;
+  if (material.y > .96) light = vec3(.31,.37,.45)*(diffuse+.45*rimLight);
+  pixel = vec4(pow(1.0-exp(-light*(1.27-.60*depth)),vec3(.78)),1.0);
+}`;
+
+export const moleculeBackdrop = `#version 300 es
+precision highp float;
+uniform vec2 size;
+uniform float time;
+out vec4 pixel;
+void main() {
+  vec2 p = (gl_FragCoord.xy*2.0-size)/min(size.x,size.y);
+  vec2 drift = vec2(.14*sin(time*.16),.20*cos(time*.21));
+  float a = exp(-length((p+drift)*vec2(.82,1.14))*2.6);
+  float b = exp(-length((p-vec2(-.65,-.44))*vec2(1.0,.72))*2.85);
+  float c = exp(-dot(p-vec2(.72,.33),p-vec2(.72,.33))*2.1);
+  pixel = vec4(vec3(.006,.009,.018) + a*vec3(.022,.038,.065)
+     + b*vec3(.035,.014,.005) + c*vec3(.002,.009,.016),1.0);
 }`;

@@ -6,7 +6,7 @@
 - **Gravitational lensing.** The shader integrates an idealized nonrotating Schwarzschild ray model. The emission, color and background stars are artistic, and the integration uses finite steps.
 - **Flow.** A D2Q9 lattice Boltzmann solver with single-relaxation-time collision, a bounce-back cylinder, periodic transverse boundaries and an approximate outlet. The displayed scalar is the signed vorticity.
 - **The Lorenz attractor.** See E. N. Lorenz, [*Deterministic Nonperiodic Flow*](https://journals.ametsoc.org/view/journals/atsc/20/2/1520-0469_1963_020_0130_dnf_2_0_co_2.xml).
-- **DNA at atomic scale.** Drew et al., [1BNA, B-DNA dodecamer](https://doi.org/10.2210/pdb1BNA/pdb), a 1.90 Å X-ray structure from the Worldwide Protein Data Bank ([CC0](https://www.wwpdb.org/about/usage-policies)). The renderer uses the 486 polymer atom coordinates and contours a smoothed atomic-density field. The surface, colors, and lighting are illustrative.
+- **DNA at atomic scale.** Drew et al., [1BNA, B-DNA dodecamer](https://doi.org/10.2210/pdb1BNA/pdb), a 1.90 Å X-ray structure from the Worldwide Protein Data Bank ([CC0](https://www.wwpdb.org/about/usage-policies)). The renderer uses the 486 polymer atom coordinates. Covalent bonds are inferred from atom types and distances. Dotted links mark short contacts between complementary base-pair atoms. Radii, colors and lighting are illustrative.
 - **Open ocean.** A sum of directional deep-water waves with the dispersion relation ω² = gk. The sky, lighting and small-scale flecks are illustrative.
 
 ## Solar observations

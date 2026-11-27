@@ -1,7 +1,7 @@
 import { backgrounds, quad } from './shaders.js?v=4';
 import { hopf } from './fibers.js?v=4';
 import { lorenz, pointVertex, pointFragment } from './geometry.js?v=4';
-import { moleculeVertex, moleculeFragment } from './molecule.js';
+import { moleculeVertex, moleculeFragment, moleculeBackdrop } from './molecule.js?v=5';
 import { oceanMesh, oceanSky, oceanVertex, oceanFragment } from './ocean.js';
 
 export function createRenderer(canvas) {
@@ -107,14 +107,10 @@ export function createRenderer(canvas) {
     gl.disable(gl.BLEND);
     gl.disable(gl.DEPTH_TEST);
     gl.bindVertexArray(null);
-    if (scene.id === 'ocean') {
-      uniforms(programs.get('sky'),time,phase);
-      gl.drawArrays(gl.TRIANGLES,0,3);
-      gl.clear(gl.DEPTH_BUFFER_BIT);
-    } else {
-      gl.clearColor(.012,.018,.031,1);
-      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    }
+    const backdrop = scene.id === 'ocean' ? 'sky' : 'moleculeBackdrop';
+    uniforms(programs.get(backdrop),time,phase);
+    gl.drawArrays(gl.TRIANGLES,0,3);
+    gl.clear(gl.DEPTH_BUFFER_BIT);
     gl.enable(gl.DEPTH_TEST);
     uniforms(program,time,phase);
     gl.bindVertexArray(mesh.array);
@@ -135,8 +131,10 @@ export function createRenderer(canvas) {
     },
     activate(scene, seed) {
       const id = scene.id;
-      if (id === 'helix') prepare(id,moleculeVertex,moleculeFragment);
-      else if (id === 'ocean') {
+      if (id === 'helix') {
+        prepare(id,moleculeVertex,moleculeFragment);
+        prepare('moleculeBackdrop',quad,moleculeBackdrop);
+      } else if (id === 'ocean') {
         prepare('sky',quad,oceanSky);
         prepare(id,oceanVertex,oceanFragment);
         if (!meshes.has(id)) {

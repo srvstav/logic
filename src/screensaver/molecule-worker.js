@@ -1,6 +1,6 @@
-import { molecularSurface } from './molecule.js';
+import { molecularMesh } from './molecule.js?v=5';
 
 self.onmessage = ({ data }) => {
-  const surface = molecularSurface(data);
-  self.postMessage(surface, [surface.buffer]);
+  const mesh = molecularMesh(data);
+  self.postMessage(mesh, [mesh.buffer]);
 };

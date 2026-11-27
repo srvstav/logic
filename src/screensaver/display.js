@@ -1,6 +1,6 @@
 import { createNeuron } from './neuron.js';
 import { scenes } from './scenes.js?v=4';
-import { createRenderer } from './renderer.js?v=4';
+import { createRenderer } from './renderer.js?v=5';
 import { randomStream } from './simulations.js';
 
 const get = id => document.getElementById(id);
@@ -163,7 +163,7 @@ function attachModel(seed) {
 
 function buildMolecule(pdb, signal) {
   return new Promise((resolve, reject) => {
-    const task = new Worker(new URL('./molecule-worker.js', import.meta.url), { type: 'module' });
+    const task = new Worker(new URL('./molecule-worker.js?v=5', import.meta.url), { type: 'module' });
     function finish(action, value) {
       signal.removeEventListener('abort', abort);
       task.terminate();
@@ -172,7 +172,7 @@ function buildMolecule(pdb, signal) {
     const abort = () => finish(reject, signal.reason);
     signal.addEventListener('abort', abort, { once: true });
     task.onmessage = ({ data }) => finish(resolve, data);
-    task.onerror = () => finish(reject, new Error('Molecular surface could not be generated'));
+    task.onerror = () => finish(reject, new Error('Molecular geometry could not be generated'));
     task.postMessage(pdb);
   });
 }

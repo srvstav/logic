@@ -12,7 +12,7 @@ Logic is a silent, full-screen engineering screensaver for spare displays. It ru
 | The branching eye | A reconstructed blowfly visual neuron with locally driven, graded activity modeled on its traced branches |
 | The Hopf fibration | Linked fibers projected from the 3-sphere into 3D |
 | The Lorenz attractor | Numerically integrated trajectories in phase space |
-| DNA at atomic scale | A molecular surface computed from the X-ray structure PDB 1BNA |
+| DNA at atomic scale | Atoms, bonds, and base-pair contacts drawn from the X-ray structure PDB 1BNA |
 | Modes of vibration | Three standing waves on a fixed-edge membrane |
 
 ## Display controls
