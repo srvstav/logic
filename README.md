@@ -1,15 +1,27 @@
 # Logic
 
-[Open the atlas](https://srvstav.github.io/logic/) · [Image, data and type credits](CREDITS.md)
+[Open Logic](https://srvstav.github.io/logic/) · [Models, data and credits](CREDITS.md)
 
-Logic is a silent, interactive atlas. The opening solar disk is a pair of real NASA observations. Move the pointer across it to reveal a second wavelength. Tap or click to magnify, and drag to pan. The corner book appears after interaction and contains the exhibit index, controls, field notes, and credits.
+Logic is a silent, full-screen engineering screensaver for spare displays. It runs in a WebGL 2 browser and plays automatically, moving through nine scenes with varied starting conditions and camera paths.
 
-- **Space science.** Compare 30.4 nm and 17.1 nm observations of the Sun from the same timestamp.
-- **Connectomics.** Filter a 13-neuron extract of FlyWire FAFB v783 by connection strength, focus a cell, or read the same results in a table.
-- **Neuroscience.** Drag across a leaky integrate-and-fire plot to vary the input current and observe threshold crossings.
-- **Mathematics.** Pan and zoom the basins of Newton's method for the cube roots of unity. A worker computes new views off the main thread.
+| Scene | What the display renders |
+| --- | --- |
+| Gravitational lensing | Rays bent around a nonrotating black hole and through an idealized accretion disk |
+| A wake comes alive | Vorticity from a two-dimensional lattice Boltzmann fluid solver |
+| Reaction and diffusion | A live Gray–Scott reaction–diffusion field |
+| The branching eye | A 3D reconstruction of an identified blowfly visual neuron |
+| The Hopf fibration | Linked fibers projected from the 3-sphere into 3D |
+| The Lorenz attractor | Numerically integrated trajectories in phase space |
+| The DNA double helix | Idealized B-DNA backbone and base-pair geometry |
+| Modes of vibration | Three standing waves on a fixed-edge membrane |
+| Rule 110 | The evolving history of an elementary cellular automaton |
 
-The field book also holds all six original engineering plates and a preview of the embeddable engine. Press **B** to open it, **Escape** to close it, and **Page Up** or **Page Down** to browse. The visual has its own keyboard controls when focused. The optional tour starts explicitly and halts during inspection. The site uses native MathML for formulas and keeps the initial image available even when JavaScript is disabled.
+## Display controls
+
+- **F** toggles fullscreen. **Space** pauses or resumes. **←** and **→** switch scenes. **B** opens scene selection and display settings.
+- The controls disappear after inactivity. Move the pointer or press a key to bring them back. Captions show the scene name and field briefly. **Hide captions** suppresses both.
+- To dedicate a monitor to one scene, open it in a new window from the scene picker, move the window to the target monitor, and enter fullscreen there. You can bookmark addresses such as `?scene=neuron&clean=1`. Use `?channel=2`, `?channel=3`, and so on for independently rotating windows with different starting scenes.
+- The frame-rate menu offers 15, 30, and 60 fps targets. Logic lowers the WebGL raster size during sustained slow rendering and suspends animation while the tab is hidden. With system reduced motion enabled, it starts paused.
 
 ## Build and test
 
@@ -20,9 +32,7 @@ npm run build
 python3 -m http.server 8080 --directory docs
 ```
 
-Open [localhost:8080](http://localhost:8080). The build creates identical static files in `dist/` and `docs/`. GitHub Pages serves `docs/` from `main`. Commit the generated `docs/` directory alongside changes to source or assets.
-
-The opening view uses HTML, CSS and a responsive WebP. The alternate solar wavelength, high-resolution zoom image, field-book fonts, data visualizations and WebGL engine load on demand. The atlas does not use a persistent render loop while idle. Newton has a cooperative CPU fallback when workers are unavailable.
+Open [localhost:8080](http://localhost:8080). The build creates identical output in `dist/` and `docs/`. GitHub Pages serves `docs/` from `main`. Commit the generated `docs/` files alongside source changes.
 
 ## Embed the original engine
 
@@ -58,13 +68,3 @@ engine.destroy();
 React callers can mount from an effect and return `() => engine.destroy()`. The engine uses WebGL2 with a Canvas 2D fallback. In reduced motion it renders a still and supports explicit scene changes. Background tabs stop normal animation. Its depth and detail treatment is artistic image processing.
 
 To extend the engine, add an image you have rights to redistribute to `assets/` and register its ID, filename, title, creator, license and source in `assets/catalog.json`.
-
-## FlyWire extract
-
-The published FlyWire connection and cell-type tables remain under CC BY-NC 4.0. The extract sums connection counts for the same directed pair across neuropils, chooses six incoming and six distinct outgoing partners around an EPG cell, and retains all directed connections among the chosen cells in the source table. Positions are diagrammatic. The underlying FlyWire IDs and weights are preserved as data.
-
-See [the original tables and citation](CREDITS.md#connectomics). To regenerate from the two gzip CSVs:
-
-```sh
-python3 scripts/extract-flywire.py connections_princeton.csv.gz consolidated_cell_types.csv.gz assets/flywire.json
-```

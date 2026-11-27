@@ -1,8 +1,17 @@
 # Credits and licenses
 
+## Screensaver
+
+- **The branching eye.** The SWC is a cobalt-filled dCH neuron from the blowfly *Calliphora vicina*, reconstructed from light microscopy. Credit A. Borst and J. Haag, [*The intrinsic electrophysiological characteristics of fly lobula plate tangential cells: I. Passive membrane properties*](https://pubmed.ncbi.nlm.nih.gov/9001975/), the [NeuroMorpho.Org dCH-cobalt record](https://neuromorpho.org/neuron_info.jsp?neuron_name=dCH-cobalt) (RRID:SCR_002145, [CC BY 4.0](https://neuromorpho.org/useterm.jsp)), [Tecuatl, Ljungquist and Ascoli (2024)](https://doi.org/10.1096/fba.2024-00048), and the [Open Source Brain redistribution](https://github.com/OpenSourceBrain/NeuroMorpho/blob/master/SWC/dCH-cobalt.CNG.swc) via the [citable release](https://www.zenodo.org/badge/latestdoi/7588559). The renderer interpolates along traced parent–child segments and applies expressive color and lighting.
+- **Gravitational lensing.** The shader integrates an idealized nonrotating Schwarzschild ray model. The emission, color and background stars are artistic, and the integration uses finite steps.
+- **Flow.** A D2Q9 lattice Boltzmann solver with single-relaxation-time collision, a bounce-back cylinder, periodic transverse boundaries and an approximate outlet. The displayed scalar is the signed vorticity.
+- **Reaction and diffusion.** A finite-difference implementation of the Gray–Scott model. See J. E. Pearson, [*Complex patterns in a simple system*](https://doi.org/10.1126/science.261.5118.189).
+- **The Lorenz attractor.** See E. N. Lorenz, [*Deterministic Nonperiodic Flow*](https://journals.ametsoc.org/view/journals/atsc/20/2/1520-0469_1963_020_0130_dnf_2_0_co_2.xml).
+- **DNA.** The geometry uses the approximate 10.5-base-pair turn of B-DNA. Rendered beads and links are schematic, with colors chosen for visibility.
+
 ## Solar observations
 
-The two opening views come from [NASA's Scientific Visualization Studio release 3999](https://svs.gsfc.nasa.gov/3999/), visualized by Tom Bridgman from NASA/SDO AIA observations. Logic uses frames 00800 at [30.4 nm](https://svs.gsfc.nasa.gov/vis/a000000/a003900/a003999/AIA304AugustCME.00800.jpg) and [17.1 nm](https://svs.gsfc.nasa.gov/vis/a000000/a003900/a003999/AIA171AugustCME.00800.jpg) from August 31, 2012. The images are resized and converted to WebP. The lens composites these two views locally. See [NASA media usage](https://www.nasa.gov/nasa-brand-center/images-and-media/).
+The solar imagery in the original project comes from [NASA's Scientific Visualization Studio release 3999](https://svs.gsfc.nasa.gov/3999/), visualized by Tom Bridgman from NASA/SDO AIA observations. Logic uses frames 00800 at [30.4 nm](https://svs.gsfc.nasa.gov/vis/a000000/a003900/a003999/AIA304AugustCME.00800.jpg) and [17.1 nm](https://svs.gsfc.nasa.gov/vis/a000000/a003900/a003999/AIA171AugustCME.00800.jpg) from August 31, 2012. The images are resized and converted to WebP. The lens composites these two views locally. See [NASA media usage](https://www.nasa.gov/nasa-brand-center/images-and-media/).
 
 ## Connectomics
 
