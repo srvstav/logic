@@ -1,6 +1,6 @@
-import { neuron } from './fibers.js';
-import { scenes } from './scenes.js?v=2';
-import { createRenderer } from './renderer.js';
+import { createNeuron } from './neuron.js';
+import { scenes } from './scenes.js?v=4';
+import { createRenderer } from './renderer.js?v=4';
 import { randomStream } from './simulations.js';
 
 const get = id => document.getElementById(id);
@@ -13,7 +13,8 @@ const prefersStill = matchMedia('(prefers-reduced-motion: reduce)');
 const pinned = scenes.findIndex(scene => scene.id === params.get('scene'));
 const channel = Math.min(9999, Math.max(1, Number.parseInt(params.get('channel'), 10) || 1));
 const requestedRate = Number(params.get('fps'));
-let fps = [15, 30, 60].includes(requestedRate) ? requestedRate : 30;
+let fps = [15, 30, 60].includes(requestedRate) ? requestedRate : 60;
+let quality = params.get('quality') === 'auto' ? 'auto' : '4k';
 let paused = prefersStill.matches;
 let cycling = pinned < 0;
 let clean = params.get('clean') === '1';
@@ -66,13 +67,14 @@ function updateControls() {
   get('rotate').checked = cycling;
   get('clean').checked = clean;
   get('frame-rate').value = String(fps);
+  get('quality').value = quality;
   get('pause').textContent = paused ? '▷' : 'Ⅱ';
   get('pause').setAttribute('aria-label', paused ? 'Resume' : 'Pause');
   get('fullscreen').setAttribute('aria-label', document.fullscreenElement ? 'Exit fullscreen' : 'Enter fullscreen');
   for (let i = 0; i < choices.length; i++) choices[i].setAttribute('aria-pressed', String(i === current));
   const url = new URL(location.href);
   url.hash = '';
-  url.search = new URLSearchParams({ scene: scene.id, ...(clean ? { clean: '1' } : {}), ...(fps !== 30 ? { fps } : {}) });
+  url.search = new URLSearchParams({ scene: scene.id, ...(clean ? { clean: '1' } : {}), ...(fps !== 60 ? { fps } : {}), ...(quality === 'auto' ? { quality } : {}) });
   const link = get('display-link');
   link.href = url.href;
   link.target = '_blank';
@@ -116,15 +118,15 @@ function tick(now) {
     const gap = now-lastDraw;
     if (lastDraw && gap > period*1.47) slow++;
     else slow = Math.max(0, slow-1);
-    if (slow > 16 && scale > .37) {
+    if (quality === 'auto' && slow > 16 && scale > .37) {
       scale *= .77;
-      renderer.resize(scene, fps, scale);
+      renderer.resize(scene, fps, scale, quality);
       slow = 0;
     }
     lastDraw = now - Math.max(0, gap-period) % period;
     paint();
   }
-  if (worker && ready && !pending && now-lastStep > (scene.id === 'automata' ? 83 : 1000/Math.min(fps, 28))) {
+  if (worker && ready && !pending && now-lastStep > (1000/Math.min(fps, 30))) {
     lastStep = now;
     pending = true;
     worker.postMessage({ generation, buffer: recycle }, recycle ? [recycle] : []);
@@ -143,7 +145,7 @@ function stopWorker() {
 
 function attachModel(seed) {
   const active = ++generation;
-  worker = new Worker(new URL('./model-worker.js', import.meta.url), { type: 'module' });
+  worker = new Worker(new URL('./model-worker.js?v=4', import.meta.url), { type: 'module' });
   waiting = pending = true;
   worker.onmessage = ({ data }) => {
     if (data.generation !== generation || !renderer) return;
@@ -159,20 +161,43 @@ function attachModel(seed) {
   worker.postMessage({ name: scene.id, seed, generation: active });
 }
 
-async function loadNeuron() {
+function buildMolecule(pdb, signal) {
+  return new Promise((resolve, reject) => {
+    const task = new Worker(new URL('./molecule-worker.js', import.meta.url), { type: 'module' });
+    function finish(action, value) {
+      signal.removeEventListener('abort', abort);
+      task.terminate();
+      action(value);
+    }
+    const abort = () => finish(reject, signal.reason);
+    signal.addEventListener('abort', abort, { once: true });
+    task.onmessage = ({ data }) => finish(resolve, data);
+    task.onerror = () => finish(reject, new Error('Molecular surface could not be generated'));
+    task.postMessage(pdb);
+  });
+}
+
+async function loadGeometry(id, seed) {
   const request = new AbortController();
   download = request;
+  const path = id === 'neuron' ? '../assets/dch-cobalt.swc' : '../assets/1bna.pdb';
   try {
-    const response = await fetch(new URL('../assets/dch-cobalt.swc', import.meta.url),
-      { signal: request.signal });
-    if (!response.ok) throw new Error('Reconstruction unavailable');
+    const response = await fetch(new URL(path, import.meta.url), { signal: request.signal });
+    if (!response.ok) throw new Error('Structure unavailable');
     const data = await response.text();
-    if (download !== request || !renderer || scene.id !== 'neuron') return;
-    renderer.setPoints(neuron(data));
+    if (download !== request || !renderer) return;
+    if (id === 'neuron') {
+      renderer.setNeuron(createNeuron(data, seed));
+    } else {
+      const mesh = await buildMolecule(data, request.signal);
+      if (download !== request || !renderer) return;
+      renderer.setMolecule(mesh);
+    }
+    download = undefined;
     paint();
   } catch (error) {
     if (error.name !== 'AbortError' && download === request) {
-      showFailure('The neuron reconstruction could not load. Choose another scene.');
+      showFailure('The structure could not load. Choose another scene.');
     }
   }
 }
@@ -209,9 +234,9 @@ function load(index) {
   report();
   try {
     renderer.activate(scene, seed);
-    renderer.resize(scene, fps, scale);
+    renderer.resize(scene, fps, scale, quality);
     if (scene.simulation) attachModel(seed);
-    else if (scene.id === 'neuron') loadNeuron();
+    else if (scene.id === 'neuron' || (scene.id === 'helix' && !renderer.hasMolecule())) loadGeometry(scene.id, seed);
     else paint();
     schedule();
   } catch (error) {
@@ -295,7 +320,7 @@ async function fullscreen() {
 
 function resize() {
   if (!renderer || !ready || waiting || switching) return;
-  renderer.resize(scene, fps, scale);
+  renderer.resize(scene, fps, scale, quality);
   paint();
 }
 
@@ -334,6 +359,12 @@ get('clean').onchange = event => {
 };
 get('frame-rate').onchange = event => {
   fps = Number(event.target.value);
+  scale = 1;
+  resize();
+  updateControls();
+};
+get('quality').onchange = event => {
+  quality = event.target.value;
   scale = 1;
   resize();
   updateControls();

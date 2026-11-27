@@ -2,26 +2,25 @@
 
 [Open Logic](https://srvstav.github.io/logic/) · [Models, data and credits](CREDITS.md)
 
-Logic is a silent, full-screen engineering screensaver for spare displays. It runs in a WebGL 2 browser and plays automatically, moving through nine scenes with varied starting conditions and camera paths.
+Logic is a silent, full-screen engineering screensaver for spare displays. It runs in a WebGL 2 browser and plays automatically, moving through eight scenes with varied starting conditions and camera paths.
 
 | Scene | What the display renders |
 | --- | --- |
 | Gravitational lensing | Rays bent around a nonrotating black hole and through an idealized accretion disk |
-| A wake comes alive | Vorticity from a two-dimensional lattice Boltzmann fluid solver |
-| Reaction and diffusion | A live Gray–Scott reaction–diffusion field |
-| The branching eye | A 3D reconstruction of an identified blowfly visual neuron |
+| Vortex shedding | Vorticity from a two-dimensional lattice Boltzmann fluid solver |
+| Open ocean | A moving deep-water wave surface with dispersive wave components |
+| The branching eye | A reconstructed blowfly visual neuron with locally driven, graded activity modeled on its traced branches |
 | The Hopf fibration | Linked fibers projected from the 3-sphere into 3D |
 | The Lorenz attractor | Numerically integrated trajectories in phase space |
-| The DNA double helix | Idealized B-DNA backbone and base-pair geometry |
+| DNA at atomic scale | A molecular surface computed from the X-ray structure PDB 1BNA |
 | Modes of vibration | Three standing waves on a fixed-edge membrane |
-| Rule 110 | The evolving history of an elementary cellular automaton |
 
 ## Display controls
 
 - **F** toggles fullscreen. **Space** pauses or resumes. **←** and **→** switch scenes. **B** opens scene selection and display settings.
 - The controls disappear after inactivity. Move the pointer or press a key to bring them back. Captions show the scene name and field briefly. **Hide captions** suppresses both.
 - To dedicate a monitor to one scene, open it in a new window from the scene picker, move the window to the target monitor, and enter fullscreen there. You can bookmark addresses such as `?scene=neuron&clean=1`. Use `?channel=2`, `?channel=3`, and so on for independently rotating windows with different starting scenes.
-- The frame-rate menu offers 15, 30, and 60 fps targets. Logic lowers the WebGL raster size during sustained slow rendering and suspends animation while the tab is hidden. With system reduced motion enabled, it starts paused.
+- Logic defaults to a 3840 × 2160 backing canvas at 16:9, with higher native resolutions where the GPU supports them. The frame-rate menu offers 15, 30, and 60 fps targets. Choose Adaptive resolution or add `?quality=auto` to allow the raster size to drop during sustained slow rendering. Logic suspends animation while the tab is hidden. With system reduced motion enabled, it starts paused.
 
 ## Build and test
 

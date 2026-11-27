@@ -4,12 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#07090c">
-  <meta name="description" content="An always-on display of live scientific models. Watch gravity bend light, a fluid shed vortices, and chemistry organize itself.">
+  <meta name="description" content="An always-on display of live scientific models. Watch gravity bend light, a fluid shed vortices, and ocean waves overlap.">
   <title>Logic — Engineering Screensaver</title>
   <link rel="icon" href="./assets/mark.svg" type="image/svg+xml">
-  <link rel="modulepreload" href="./screensaver/renderer.js">
+  <link rel="modulepreload" href="./screensaver/renderer.js?v=4">
   <link rel="stylesheet" href="./screensaver/display.css">
-  <script type="module" src="./screensaver/display.js?v=2"></script>
+  <script type="module" src="./screensaver/display.js?v=4"></script>
 </head>
 <body>
   <main aria-label="Logic engineering screensaver">
@@ -42,6 +42,7 @@
     <div class="preferences">
       <label><input id="rotate" type="checkbox"> Rotate scenes</label>
       <label><input id="clean" type="checkbox"> Hide captions</label>
+      <label>Resolution <select id="quality"><option value="4k">4K</option><option value="auto">Adaptive</option></select></label>
       <label>Frame rate <select id="frame-rate"><option value="30">30 fps</option><option value="60">60 fps</option><option value="15">15 fps</option></select></label>
     </div>
     <footer>

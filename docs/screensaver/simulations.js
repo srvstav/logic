@@ -8,47 +8,6 @@ export function randomStream(seed) {
   };
 }
 
-export function createReaction(random) {
-  const width = 224, height = width, count = width * height;
-  let a = new Float32Array(count).fill(1), b = new Float32Array(count);
-  let nextA = new Float32Array(count), nextB = new Float32Array(count);
-  const left = Array.from({ length: width }, (_, i) => (i + width - 1) % width);
-  const right = Array.from({ length: width }, (_, i) => (i + 1) % width);
-  const feed = .035 + random() * .003, kill = .061;
-  for (let i = 0; i < 38; i++) {
-    const x0 = 8 + Math.floor(random() * (width - 16));
-    const y0 = 8 + Math.floor(random() * (height - 16));
-    const r = 2 + random() * 5;
-    for (let y = -7; y <= 7; y++) {
-      for (let x = -7; x <= 7; x++) {
-        if (x*x + y*y > r*r) continue;
-        const p = (y+y0)*width + x+x0;
-        a[p] = .45 + random()*.09;
-        b[p] = .24 + random()*.10;
-      }
-    }
-  }
-  function step() {
-    for (let y = 0; y < height; y++) {
-      const row = y * width;
-      const above = left[y] * width, below = right[y] * width;
-      for (let x = 0; x < width; x++) {
-        const p = row + x;
-        const u = a[p], v = b[p], reaction = u*v*v;
-        const lapA = a[row+left[x]] + a[row+right[x]] + a[above+x] + a[below+x] - 4*u;
-        const lapB = b[row+left[x]] + b[row+right[x]] + b[above+x] + b[below+x] - 4*v;
-        nextA[p] = u + .20*lapA - reaction + feed*(1-u);
-        nextB[p] = v + .10*lapB + reaction - (feed+kill)*v;
-      }
-    }
-    [a, nextA] = [nextA, a];
-    [b, nextB] = [nextB, b];
-  }
-  return { width, height, step, sample(pixels) {
-    for (let i = 0; i < count; i++) pixels[i] = Math.min(255, Math.max(0, b[i] * 720));
-  }};
-}
-
 const cx = [0, 1, 0, -1, 0, 1, -1, -1, 1];
 const cy = [0, 0, 1, 0, -1, 1, 1, -1, -1];
 const opposite = [0, 3, 4, 1, 2, 7, 8, 5, 6];
@@ -130,21 +89,4 @@ export function createFlow(random) {
       }
     }
   }};
-}
-
-export function createAutomaton(random) {
-  const width = 320, height = 192;
-  let row = new Uint8Array(width), next = row.slice();
-  const history = new Uint8Array(width*height);
-  for (let i = 0; i < 16; i++) row[Math.floor(random()*width)] = 1;
-  function step() {
-    history.copyWithin(0, width);
-    for (let x = 0; x < width; x++) {
-      const index = (row[(x+width-1)%width]<<2) | (row[x]<<1) | row[(x+1)%width];
-      next[x] = (110 >> index) & 1;
-      history[(height-1)*width+x] = row[x]*255;
-    }
-    [row, next] = [next, row];
-  }
-  return { width, height, step, sample(pixels) { pixels.set(history); } };
 }

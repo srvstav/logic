@@ -86,6 +86,11 @@ void main() {
   vec3 ray = normalize(forward + (vec3(p.x,0,0) + up*p.y)*.43);
   vec3 angular = cross(r,ray);
   float momentumSquared = dot(angular,angular);
+  if (momentumSquared > 14.0*14.0) {
+    vec3 toward = -normalize(r-ray*dot(r,ray));
+    pixel = vec4(film(stars(normalize(ray+toward*(1.9/sqrt(momentumSquared))))),1.0);
+    return;
+  }
   vec3 light = vec3(0);
   float transmittance = 1.0;
   bool absorbed = false;
@@ -133,28 +138,6 @@ void main() {
   color += .015*vec3(.28,.57,1.0)*pow(.5+.5*cos(uv.x*500.0),32.0)
          * pow(.5+.5*cos(uv.y*204.0),32.0)*edge;
   pixel = vec4(film(color),1);
-}`;
-
-const reaction = `
-void main() {
-  vec2 p = frame();
-  float spin = sin(time*.045+phase)*.29;
-  p = mat2(cos(spin),-sin(spin),sin(spin),cos(spin))*p;
-  vec2 uv = p*(.41+.045*sin(time*.11))+.5;
-  float a = texture(field,uv).r;
-  float gx = texture(field,uv+vec2(.0039,0)).r-texture(field,uv-vec2(.0039,0)).r;
-  float gy = texture(field,uv+vec2(0,.0039)).r-texture(field,uv-vec2(0,.0039)).r;
-  vec3 normal = normalize(vec3(-gx*9.0,-gy*9.0,1));
-  float light = .43 + max(dot(normal,normalize(vec3(-.55,.74,.36))),0.0)*.83;
-  vec3 deep = vec3(.008,.019,.025);
-  vec3 jade = vec3(.022,.37,.25);
-  vec3 gold = vec3(.87,.76,.31);
-  vec3 mineral = mix(deep,jade,smoothstep(.07,.53,a));
-  mineral = mix(mineral,gold,smoothstep(.45,.94,a));
-  mineral *= light*(.91+.17*noise(uv*670.0));
-  mineral += pow(max(0.0,1.0-abs(a-.48)*6.0),5.0)*vec3(.033,.15,.08);
-  mineral *= exp(-dot(p,p)*.13);
-  pixel = vec4(film(mineral),1);
 }`;
 
 const membrane = `
@@ -230,22 +213,6 @@ void main() {
 }
 `;
 
-const automata = `
-void main() {
-  vec2 p = frame();
-  float stride = max(1.65,size.x/size.y);
-  vec2 uv = vec2(.50+p.x/(2.0*stride), .52+p.y/(2.0*stride*.53));
-  vec2 cell = uv*vec2(320,192);
-  float record = texture(field,uv).r;
-  float grid = smoothstep(.028,.18, min(min(fract(cell.x),1.0-fract(cell.x)),min(fract(cell.y),1.0-fract(cell.y))));
-  float scan = exp(-abs(uv.y-.995)*80.0);
-  float mask = smoothstep(0.0,.1,uv.x)*(1.0-smoothstep(.91,1.0,uv.x))*smoothstep(0.0,.22,uv.y)*(1.0-smoothstep(.996,1.006,uv.y));
-  vec3 mint = vec3(.12,1.05,.71), blue = vec3(.035,.36,.91);
-  vec3 ink = mix(blue,mint,smoothstep(.18,1.0,uv.y));
-  vec3 color = vec3(.004,.013,.023) + mask*ink*(.56*grid*record+.035*(1.0-grid)+scan*.19);
-  pixel = vec4(film(color),1);
-}`;
-
 export const backgrounds = Object.fromEntries(Object.entries({
-  gravity, flow, reaction, membrane, automata,
+  gravity, flow, membrane,
 }).map(([name, source]) => [name, common + source]));

@@ -1,20 +1,13 @@
-import { createFlow, createReaction, createAutomaton, randomStream } from './simulations.js';
+import { createFlow, randomStream } from './simulations.js';
 
-const models = {
-  flow: { create: createFlow, warmup: 1750, steps: 10 },
-  reaction: { create: createReaction, warmup: 1510, steps: 12 },
-  automata: { create: createAutomaton, warmup: 164, steps: 1 },
-};
-
-let model, current, generation;
+let current, generation;
 self.onmessage = ({ data }) => {
   if (data.name) {
     generation = data.generation;
-    model = models[data.name];
-    current = model.create(randomStream(data.seed));
-    for (let i = 0; i < model.warmup; i++) current.step();
+    current = createFlow(randomStream(data.seed));
+    for (let i = 0; i < 1750; i++) current.step();
   } else if (data.generation === generation && current) {
-    for (let i = 0; i < model.steps; i++) current.step();
+    for (let i = 0; i < 16; i++) current.step();
   } else {
     return;
   }
