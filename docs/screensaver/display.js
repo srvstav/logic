@@ -1,5 +1,5 @@
 import { neuron } from './fibers.js';
-import { scenes } from './scenes.js';
+import { scenes } from './scenes.js?v=2';
 import { createRenderer } from './renderer.js';
 import { randomStream } from './simulations.js';
 
